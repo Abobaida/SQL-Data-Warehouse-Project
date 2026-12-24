@@ -74,9 +74,9 @@ The pipeline integrates **6 core datasets** across **CRM (Customer Relationship 
 | **CRM** | `cust_info.csv` | `bronze.crm_cust_info` | 18,494 | `cst_id` (joins to Sales), `cst_key` (joins to ERP Customer tables) |
 | **CRM** | `prd_info.csv` | `bronze.crm_prd_info` | 397 | `prd_id`, `prd_key` (split into `cat_id` for ERP Category join & clean `prd_key` for Sales join) |
 | **CRM** | `sales_details.csv` | `bronze.crm_sales_details` | 60,398 | `sls_ord_num`, `sls_prd_key`, `sls_cust_id` |
-| **ERP** | `CUST_AZ12.csv` | `bronze.erp_CUST_AZ12` | 18,484 | `cid` (stripped of `NAS` prefix to match `crm_cust_info.cst_key`) |
-| **ERP** | `LOC_A101.csv` | `bronze.erp_LOC_A101` | 18,484 | `cid` (hyphens removed to match `crm_cust_info.cst_key`) |
-| **ERP** | `PX_CAT_G1V2.csv` | `bronze.erp_PX_CAT_G1V2` | 37 | `id` (joins to extracted `cat_id` in `crm_prd_info`) |
+| **ERP** | `cust_az12.csv` | `bronze.erp_CUST_AZ12` | 18,484 | `cid` (stripped of `NAS` prefix to match `crm_cust_info.cst_key`) |
+| **ERP** | `loc_a101.csv` | `bronze.erp_LOC_A101` | 18,484 | `cid` (hyphens removed to match `crm_cust_info.cst_key`) |
+| **ERP** | `px_cat_g1v2.csv` | `bronze.erp_PX_CAT_G1V2` | 37 | `id` (joins to extracted `cat_id` in `crm_prd_info`) |
 
 ---
 
@@ -114,35 +114,35 @@ Dedicated SQL test suites in the [`test/`](test/) directory verify pipeline inte
 ~~~text
 SQL-Data-Warehouse-Project/
 │
-├── Data Sets/                          # Raw source CSV datasets
+├── datasets/                          # Raw source CSV datasets
 │   ├── source_crm/
 │   │   ├── cust_info.csv
 │   │   ├── prd_info.csv
 │   │   └── sales_details.csv
 │   └── source_erp/
-│       ├── CUST_AZ12.csv
-│       ├── LOC_A101.csv
-│       └── PX_CAT_G1V2.csv
+│       ├── cust_az12.csv
+│       ├── loc_a101.csv
+│       └── px_cat_g1v2.csv
 │
-├── Scripts/                            # T-SQL DDL and ETL Stored Procedures
-│   ├── Bronze/
-│   │   ├── DDL_Bronze.sql              # Creates raw Bronze tables
-│   │   └── Load Bronze Layer.sql       # Stored Procedure (bronze.load_bronze) for BULK INSERT
-│   ├── Silver/
-│   │   ├── DDL_Silver.sql              # Creates Silver tables with metadata audit columns
-│   │   └── Load Silver Layer.sql       # Stored Procedure (silver.load_silver) for data cleansing & ETL
-│   ├── Gold/
-│   │   └── DDL_Gold.sql                # Creates Star Schema views (dim_customers, dim_products, fact_sales)
-│   └── Initialize_DataBase.sql         # Creates 'Data_Ware_House' DB and Bronze/Silver/Gold schemas
+├── scripts/                            # T-SQL DDL and ETL Stored Procedures
+│   ├── bronze/
+│   │   ├── ddl_bronze.sql              # Creates raw Bronze tables
+│   │   └── load_bronze_layer.sql       # Stored Procedure (bronze.load_bronze) for BULK INSERT
+│   ├── silver/
+│   │   ├── ddl_silver.sql              # Creates Silver tables with metadata audit columns
+│   │   └── load_silver_layer.sql       # Stored Procedure (silver.load_silver) for data cleansing & ETL
+│   ├── gold/
+│   │   └── ddl_gold.sql                # Creates Star Schema views (dim_customers, dim_products, fact_sales)
+│   └── initialize_database.sql         # Creates 'Data_Ware_House' DB and Bronze/Silver/Gold schemas
 │
 ├── docs/                               # Architecture Diagrams & Technical Documentation
-│   ├── Data Architecture.drawio
+│   ├── data_architecture.drawio
 │   ├── Data Architecture.png
-│   ├── Data Flow.drawio
+│   ├── data_flow.drawio
 │   ├── Data Flow.png
-│   ├── Data Integration.drawio
+│   ├── data_integration.drawio
 │   ├── Data Integration.png
-│   ├── Sales Datamart.drawio
+│   ├── sales_datamart.drawio
 │   ├── Sales Datamart.png
 │   ├── data_catalog.md                 # Gold Layer Data Dictionary
 │   └── naming_conventions.md           # DWH Naming Standards
@@ -170,22 +170,22 @@ SQL-Data-Warehouse-Project/
    git clone https://github.com/Abobaida/SQL-Data-Warehouse-Project.git
    ~~~
 2. **Initialize the Database & Schemas:**
-   * Open `Scripts/Initialize_DataBase.sql` in SSMS and execute it to create the `Data_Ware_House` database along with the `Bronze`, `Silver`, and `Gold` schemas.
+   * Open `scripts/initialize_database.sql` in SSMS and execute it to create the `Data_Ware_House` database along with the `Bronze`, `Silver`, and `Gold` schemas.
 3. **Build and Load the Bronze Layer:**
-   * Execute `Scripts/Bronze/DDL_Bronze.sql` to create the 6 raw staging tables.
-   * Open `Scripts/Bronze/Load Bronze Layer.sql`, update the local file paths in the `BULK INSERT` statements to point to your local `Data Sets/` directory, compile the procedure, and run:
+   * Execute `scripts/bronze/ddl_bronze.sql` to create the 6 raw staging tables.
+   * Open `scripts/bronze/load_bronze_layer.sql`, update the local file paths in the `BULK INSERT` statements to point to your local `datasets/` directory, compile the procedure, and run:
      ~~~sql
      EXEC bronze.load_bronze;
      ~~~
 4. **Build, Load, and Validate the Silver Layer:**
-   * Execute `Scripts/Silver/DDL_Silver.sql` to create the cleansed Silver tables.
-   * Compile `Scripts/Silver/Load Silver Layer.sql` and run the transformation pipeline:
+   * Execute `scripts/silver/ddl_silver.sql` to create the cleansed Silver tables.
+   * Compile `scripts/silver/load_silver_layer.sql` and run the transformation pipeline:
      ~~~sql
      EXEC silver.load_silver;
      ~~~
    * Run `test/quality_checks_silver.sql` to confirm zero data quality discrepancies.
 5. **Create and Validate the Gold Layer Views:**
-   * Execute `Scripts/Gold/DDL_Gold.sql` to create `gold.dim_customers`, `gold.dim_products`, and `gold.fact_sales`.
+   * Execute `scripts/gold/ddl_gold.sql` to create `gold.dim_customers`, `gold.dim_products`, and `gold.fact_sales`.
    * Run `test/quality_checks_gold.sql` to verify Star Schema referential integrity.
 
 ---
